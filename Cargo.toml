@@ -1,0 +1,28 @@
+[package]
+name = "rbom"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+description = "Research Bill of Materials: record the hardware and software environment of every SLURM job in a deduplicated store, and diff environments to find replication hazards."
+license = "MIT"
+readme = "README.md"
+keywords = ["reproducibility", "slurm", "hpc", "sbom", "provenance"]
+categories = ["command-line-utilities", "science"]
+repository = "https://github.com/SwaragThaikkandi/rbom"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+flate2 = "1"            # pure-Rust deflate (miniz_oxide): no C toolchain needed, builds static on musl
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
