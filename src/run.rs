@@ -38,7 +38,7 @@ impl RunResult {
 }
 
 /// Seconds after start at which loaded libraries are sampled; then every 5 min.
-const SCHEDULE: &[f64] = &[0.2, 1.0, 3.0, 10.0, 30.0, 90.0];
+const SCHEDULE: &[f64] = &[0.05, 0.2, 1.0, 3.0, 10.0, 30.0, 90.0];
 
 fn next_sample(i: usize) -> Duration {
     let s = SCHEDULE.get(i).copied().unwrap_or_else(|| 90.0 + 300.0 * (i + 1 - SCHEDULE.len()) as f64);
@@ -187,7 +187,7 @@ mod tests {
     #[test]
     fn schedule_backs_off() {
         assert!(super::next_sample(0) < super::next_sample(5));
-        assert_eq!(super::next_sample(6).as_secs(), 390);
-        assert_eq!(super::next_sample(7).as_secs(), 690);
+        assert_eq!(super::next_sample(7).as_secs(), 390);
+        assert_eq!(super::next_sample(8).as_secs(), 690);
     }
 }

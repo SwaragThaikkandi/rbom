@@ -7,7 +7,7 @@ use serde_json::{json, Map, Value};
 /// ISA features that change numerical results, either because compilers emit
 /// them (FMA contraction, vector width) or because BLAS/FFT libraries dispatch
 /// different kernels on them. Normalized names, identical on every platform.
-#[cfg(any(target_os = "linux", test))]
+#[cfg(target_os = "linux")]
 const ISA_X86: &[(&str, &str)] = &[
     // (normalized name, Linux /proc/cpuinfo flag)
     ("sse2", "sse2"),
@@ -195,20 +195,11 @@ fn linux(cpu: &mut Map<String, Value>, m: &mut Map<String, Value>) {
     }
 }
 
-#[cfg(any(target_os = "linux", test))]
+#[cfg(target_os = "linux")]
 fn isa_from_flags(flags: &[&str]) -> Vec<&'static str> {
     if std::env::consts::ARCH == "aarch64" {
         let mut v = vec!["fma", "neon"];
-        for f in ["sve", "sve2", "bf16", "i8mm"] {
-            if flags.contains(&f) {
-                v.push(match f {
-                    "sve" => "sve",
-                    "sve2" => "sve2",
-                    "bf16" => "bf16",
-                    _ => "i8mm",
-                });
-            }
-        }
+        v.extend(["sve", "sve2", "bf16", "i8mm"].into_iter().filter(|f| flags.contains(f)));
         return v;
     }
     ISA_X86.iter().filter(|(_, linux)| flags.contains(linux)).map(|(n, _)| *n).collect()
@@ -271,7 +262,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(target_arch = "x86_64")]
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     fn isa_mapping_uses_normalized_names() {
         let isa = super::isa_from_flags(&["pni", "fma", "avx2", "constant_tsc"]);
         assert_eq!(isa, vec!["sse3", "avx2", "fma"]);

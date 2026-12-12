@@ -112,7 +112,7 @@ a `TaskProlog` script for administrators who want cluster-wide recording.
 | `env` | allow-listed variables only: `OMP_*`, `MKL_*` (incl. `MKL_CBWR`), `OPENBLAS_*`, `CUDA_*`, `CUBLAS_*`, `NVIDIA_TF32_OVERRIDE`, `*FLAGS`, `CC`, `LD_*`, `PYTHONHASHSEED`, locale, loaded modules ... | — |
 | `git` | commit, branch, origin URL (credentials stripped), dirty flag + hash of the uncommitted diff | one `git diff` (5 s cap) |
 | `job_script` | the batch script slurmd is executing, its `#SBATCH` directives and setup lines (`module load`, `export` ...) | `/proc` walk |
-| `program`, `loaded_libs` | (`rbom run`) program SHA-256/build-id; libraries mapped at run time | sampled at 0.2, 1, 3, 10, 30, 90 s, then every 5 min |
+| `program`, `loaded_libs` | (`rbom run`) program SHA-256/build-id; libraries mapped at run time | sampled at 0.05, 0.2, 1, 3, 10, 30, 90 s, then every 5 min |
 
 Per run (not deduplicated): SLURM job/array/step ids, partition, node list,
 CPUs/GPUs requested; the CPUs and cgroup memory actually allowed; visible GPUs;
