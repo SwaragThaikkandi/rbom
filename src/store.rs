@@ -288,13 +288,18 @@ impl Store {
                 records.insert(r.run_id.clone(), r);
             }
         }
-        Ok(records
+        let mut runs: Vec<Run> = records
             .into_values()
             .map(|record| {
                 let outcome = outcomes.remove(&record.run_id);
                 Run { record, outcome }
             })
-            .collect())
+            .collect();
+        // Run ids only carry whole seconds; many jobs start within one second.
+        runs.sort_by(|a, b| {
+            a.record.started_at.cmp(&b.record.started_at).then_with(|| a.record.run_id.cmp(&b.record.run_id))
+        });
+        Ok(runs)
     }
 
     /// Resolve `latest`, `latest~N`, a full run id or a unique prefix of one.
@@ -559,6 +564,21 @@ mod tests {
         let other = deflate(br#"{"kind":"k","data":2}"#, Compression::default()).unwrap();
         fs::write(s.object_path(&h), other).unwrap();
         assert!(s.get(&h).is_err());
+        let _ = fs::remove_dir_all(s.root());
+    }
+
+    #[test]
+    fn latest_follows_start_time_within_one_second() {
+        // Same whole second in the id, random suffix sorts the "wrong" way.
+        let s = temp_store("order");
+        let mut first = run("20261211T101112Z-ffff", &[]);
+        first.started_at = "2026-12-11T10:11:12.100000Z".into();
+        let mut second = run("20261211T101112Z-0000", &[]);
+        second.started_at = "2026-12-11T10:11:12.900000Z".into();
+        s.write_run(&first).unwrap();
+        s.write_run(&second).unwrap();
+        assert_eq!(s.resolve("latest").unwrap().record.run_id, "20261211T101112Z-0000");
+        assert_eq!(s.resolve("latest~1").unwrap().record.run_id, "20261211T101112Z-ffff");
         let _ = fs::remove_dir_all(s.root());
     }
 }

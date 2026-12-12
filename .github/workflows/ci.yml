@@ -28,6 +28,8 @@ jobs:
         run: |
           cargo build --release
           set -euo pipefail
+          # Surface the failing command as a (publicly readable) error annotation.
+          trap 'echo "::error title=smoke test::failed: $BASH_COMMAND"' ERR
           B="$PWD/target/release/rbom"
           cd "$(mktemp -d)"
           $B init
@@ -40,7 +42,10 @@ jobs:
           $B export latest --format cyclonedx > sbom.json
           $B pack
           $B stats
-          if [ "$RUNNER_OS" = Linux ]; then $B show latest | grep "shared objects loaded at run time"; fi
+          if [ "$RUNNER_OS" = Linux ]; then
+            $B show latest | tee show.txt
+            grep -q "shared objects loaded at run time" show.txt || { echo "::error title=smoke test::no loaded libraries recorded"; exit 1; }
+          fi
 
   linux-static:
     runs-on: ubuntu-latest

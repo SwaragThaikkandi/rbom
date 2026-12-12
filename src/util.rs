@@ -65,13 +65,13 @@ fn split_time(t: SystemTime) -> (i64, u32, u32, u64, u64, u64, u32) {
     let secs = d.as_secs();
     let (y, mo, da) = civil_from_days((secs / 86_400) as i64);
     let sod = secs % 86_400;
-    (y, mo, da, sod / 3600, (sod / 60) % 60, sod % 60, d.subsec_millis())
+    (y, mo, da, sod / 3600, (sod / 60) % 60, sod % 60, d.subsec_micros())
 }
 
-/// RFC 3339 UTC timestamp with millisecond precision.
+/// RFC 3339 UTC timestamp with microsecond precision (fixed width, so it sorts lexically).
 pub fn rfc3339(t: SystemTime) -> String {
-    let (y, mo, d, h, mi, s, ms) = split_time(t);
-    format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}.{ms:03}Z")
+    let (y, mo, d, h, mi, s, us) = split_time(t);
+    format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}.{us:06}Z")
 }
 
 /// Compact sortable timestamp used in run ids, e.g. `20261211T101112Z`.
@@ -211,11 +211,11 @@ mod tests {
     #[test]
     fn rfc3339_known_dates() {
         let t = UNIX_EPOCH + Duration::from_millis(1_765_447_872_123);
-        assert_eq!(rfc3339(t), "2025-12-11T10:11:12.123Z");
+        assert_eq!(rfc3339(t), "2025-12-11T10:11:12.123000Z");
         assert_eq!(compact_ts(UNIX_EPOCH), "19700101T000000Z");
         // leap day
         let t = UNIX_EPOCH + Duration::from_secs(951_782_400);
-        assert_eq!(rfc3339(t), "2000-02-29T00:00:00.000Z");
+        assert_eq!(rfc3339(t), "2000-02-29T00:00:00.000000Z");
     }
 
     #[test]
